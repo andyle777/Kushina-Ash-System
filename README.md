@@ -3,6 +3,13 @@
 The public front door of Andy Le's AI-agent stack: a two-tier durable home
 for a Mistral Vibe agent system, verified by checksums and receipts.
 
+## Current status
+
+- **Ash Bridge v1.2.0** (20 Nov 2026) — the sync engine that maintains this
+  repo and its private archive tier.
+- Last bridge sync: 20 Nov 2026. This repo's `main` is the deployed
+  `twinflame-runner`'s source of truth (see the invariant below).
+
 ## What lives here
 
 | Path | What it is |
@@ -11,7 +18,7 @@ for a Mistral Vibe agent system, verified by checksums and receipts.
 | `ash-bridge/` | The Ash Bridge: an idempotent, secret-gated sync engine between the Vibe stack (custom skills, Knowledge) and this GitHub home |
 | `vibe-stack/skills/` | Andy-authored custom skills (bridge-carried; enrollment list is authoritative, see `ash-bridge/bridge_config.json`): the agent's operating doctrine |
 | `kushina/` | Personality-matrix save-state mirrors (manual sync, owner-approved) |
-| `docs/` | Research receipts: free-model-path sweep, benchmark specs |
+| `docs/` | Research receipts: free-model-path sweep, benchmark specs, TwinFlame OS notes |
 
 ## Doctrine
 
@@ -24,6 +31,16 @@ for a Mistral Vibe agent system, verified by checksums and receipts.
 - **Receipts, not memory.** Every consequential change leaves checkable
   evidence: commit SHAs, checksum manifests, sync receipts. Nothing is
   claimed without verification.
+
+## How to use the bridge
+
+The bridge lives in `ash-bridge/` (`sync.py`, `verify.py`,
+`bridge_config.json`); full instructions are in `ash-bridge/README.md`.
+In outline: a sync run selects content by the tier rules in
+`bridge_config.json`, passes it through a hard secret gate (matches are
+quarantined and reported, never pushed), and commits only when content
+actually changed. `verify.py` sweeps a local tree against a checksum
+manifest to prove a rebuild is equivalent to the original.
 
 ## Activation and the Three Pillars (2026-11-20)
 
@@ -45,6 +62,13 @@ for a Mistral Vibe agent system, verified by checksums and receipts.
   rebuild is verified against it.
 - The bridge is idempotent: unchanged content produces no commits, and
   sync receipts are filed only when something actually changed.
+- Fail-closed CLI since v1.2: unknown or malformed flags abort before
+  any selection or push.
+
+## Credits
+
+Built by Andy Le (andyle777). The agent system this repo houses is
+Kushina, Andy's AI on Mistral Vibe.
 
 ## License
 
