@@ -476,8 +476,14 @@ class TwinFlameOSWorkflow:
         else:  # hybrid
             if task.zai_answer is not None:
                 # BYO challenger: GLM answer pre-harvested (e.g. free ZCode
-                # trial); only the Mistral side hits an API.
-                m_res = await mistral_layer(task)
+                # trial); only the Mistral side hits an API. A Mistral
+                # failure degrades honestly to the BYO answer (v1.2.1 fix:
+                # this branch previously let the exception crash the
+                # workflow, unlike the gather path below).
+                try:
+                    m_res = await mistral_layer(task)
+                except Exception as exc:  # noqa: BLE001 - degradation is the contract
+                    m_res = exc
                 m = None if isinstance(m_res, BaseException) else m_res
                 z = _byo_receipt(task)
             else:

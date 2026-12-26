@@ -1,6 +1,6 @@
 # Ash Bridge
 
-**v1.2.0 (2026-11-20).** The ultimate bridge between Andy's Vibe stack
+**v1.2.1 (2026-12-27).** The ultimate bridge between Andy's Vibe stack
 (custom Skills, Knowledge, save states) and GitHub as the durable second
 home. Built to the durability-audit remedy: monthly-tier snapshots with
 checksum manifests, so any rebuild is verifiable.
@@ -68,6 +68,18 @@ anywhere.
 
 Stdlib only (urllib, hashlib, json). The token comes from the environment
 and never appears in code, config, or receipts.
+
+**v1.2.1 (2026-12-27, estate sweep):** three fixes, each pinned by a
+regression test in `tests/test_ash_bridge.py` at the repo root.
+(1) `sync.py`: a wildcard include on a missing source root quarantines
+the root as `missing` instead of crashing with `FileNotFoundError`.
+(2) `twinflame-runner` TwinFlame OS: BYO-challenger hybrid mode degrades
+honestly to the pre-harvested GLM answer when the Mistral call fails,
+matching the non-BYO path. (3) `verify.py`: `--root PREFIX=PATH`
+(repeatable) overrides the manifest->local prefix map, so the sweep
+instrument runs on machines where the `/home/user` defaults do not
+apply. No behaviour change on the happy paths; the archive manifest
+format is unchanged.
 
 ## Integrity doctrine (durability-audit remedy)
 

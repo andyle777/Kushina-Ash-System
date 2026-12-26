@@ -20,6 +20,8 @@ Instrument laws (why this tool exists):
 Usage:
   GH_TOKEN=<pat> python3 verify.py --fetch [--expect N]
   python3 verify.py --manifest /path/to/MANIFEST.json [--expect N]
+  (--root PREFIX=PATH, repeatable, remaps manifest prefixes to local
+  roots on machines where the /home/user defaults do not apply.)
 
 Exit codes:
   0  all matched
@@ -44,6 +46,35 @@ PREFIX_MAP = {
     "vibe-stack/skills/": "/home/user/skills/",
     "ash-bridge/": "/home/user/ash-bridge/",
 }
+
+
+def map_local(path, prefix_map):
+    """Map a manifest path to a local path via the longest matching
+    prefix, or None when no prefix matches."""
+    best = None
+    for prefix, root in prefix_map.items():
+        if path.startswith(prefix) and (best is None or len(prefix) > len(best[0])):
+            best = (prefix, root)
+    if best is None:
+        return None
+    return best[1] + path[len(best[0]):]
+
+
+def build_prefix_map(overrides):
+    """Effective prefix map: PREFIX_MAP defaults updated by repeatable
+    --root PREFIX=PATH overrides (v1.2.1: the map was hardcoded to one
+    machine's /home/user roots, so the sweep could not run anywhere
+    else; overrides make the instrument portable without editing code).
+    """
+    result = dict(PREFIX_MAP)
+    for item in overrides or []:
+        if "=" not in item:
+            raise ValueError(f"--root expects PREFIX=PATH, got {item!r}")
+        prefix, root = item.split("=", 1)
+        if not prefix or not root:
+            raise ValueError(f"--root expects PREFIX=PATH, got {item!r}")
+        result[prefix] = root if root.endswith("/") else root + "/"
+    return result
 
 EXIT_OK = 0
 EXIT_USAGE = 2
@@ -114,7 +145,14 @@ def main():
                       help="read MANIFEST.json from a local path")
     parser.add_argument("--expect", type=int, metavar="N", default=None,
                         help="expected entry count (invariant gate from the dry-run)")
+    parser.add_argument("--root", action="append", default=[], metavar="PREFIX=PATH",
+                        help="override a manifest->local prefix mapping "
+                             "(repeatable; defaults are the /home/user roots)")
     args = parser.parse_args()
+    try:
+        prefix_map = build_prefix_map(args.root)
+    except ValueError as exc:
+        die(EXIT_USAGE, f"usage error: {exc}")
 
     manifest, err = load_manifest(args)
     if err:
@@ -134,11 +172,7 @@ def main():
     for entry in entries:
         path = entry["path"]
         sha_remote = entry["sha256"]
-        local = None
-        for prefix, root in PREFIX_MAP.items():
-            if path.startswith(prefix):
-                local = root + path[len(prefix):]
-                break
+        local = map_local(path, prefix_map)
         if local is None or not os.path.exists(local):
             missing.append(path)
             continue

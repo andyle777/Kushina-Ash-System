@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ash Bridge v1.2: the sync between Andy's Vibe stack and GitHub tiers.
+"""Ash Bridge v1.2.1: the sync between Andy's Vibe stack and GitHub tiers.
 
 Bridges three sources to two GitHub destinations:
   - custom skills (Andy-authored) -> public repo  vibe-stack/skills/
@@ -76,6 +76,12 @@ def collect_rule(cfg, rule):
     max_bytes = cfg["limits"]["max_file_bytes"]
     include = list(include)  # copy; may expand the wildcard below
     if "*" in include:
+        if not os.path.isdir(root):
+            # v1.2.1: a missing root under a wildcard include quarantines
+            # the root itself instead of crashing on os.listdir (sweep
+            # finding, 2026-12-27: live FileNotFoundError on this path).
+            quarantined.append({"src": root, "reason": "missing"})
+            return carried, quarantined
         include = sorted(os.listdir(root))
     include = [n for n in include if not os.path.basename(n).startswith(".")]
     for name in include:
